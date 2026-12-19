@@ -1,1 +1,82 @@
 # astlock
+
+astlock lets several AI coding agents work in one git checkout by locking functions and classes instead of files. If agent A holds `Parser.parse_header`, agent B can still edit `Parser.parse_body` in the same file. An edit by B to `parse_header` is refused before it is written, and so is a commit that contains one.
+
+It covers Python files only. It needs Python 3.11+ and git 2.31+, and has no other runtime dependencies.
+
+## Install
+
+From a clone of this repo:
+
+```
+uv tool install .
+```
+
+Then, in the repo your agents share:
+
+```
+astlock install-hooks
+```
+
+This installs the git pre-commit hook and prints the settings for the Claude Code hook. Merge the printed JSON into `.claude/settings.local.json`. It contains the path of your Python interpreter, so don't commit it, and run the command again if you reinstall astlock.
+
+If the repo already has a pre-commit hook, astlock leaves it alone and prints the line to add.
+
+## Give each agent an ID
+
+Set `ASTLOCK_AGENT_ID` to a different name in each terminal before you start the agent:
+
+```
+ASTLOCK_AGENT_ID=agent-a claude                   # macOS, Linux, Git Bash
+$env:ASTLOCK_AGENT_ID = "agent-a"; claude         # PowerShell
+```
+
+Without an ID you can't claim anything. The hooks still run, and every lock counts as someone else's.
+
+## Daily use
+
+Agents normally don't need to claim anything: an allowed edit claims the symbols it changes. To commit, an agent runs:
+
+```
+astlock stage src/parser.py      # like git add, but only the symbols you hold
+git commit -m "..."
+astlock release --all
+```
+
+Use `astlock stage` instead of `git add` when others are editing the same file. `git add` would stage their unfinished work too, and the commit would be refused. Put these three commands in your agents' instructions (`CLAUDE.md` or similar), because they won't guess them.
+
+| Command | What it does |
+|---|---|
+| `astlock claim <file> <symbol>` | Lock a symbol before editing it |
+| `astlock release <file> <symbol>` | Give up one lock (`--all` for all of yours) |
+| `astlock status [--json]` | List locks |
+| `astlock check <file> --new-content <path>` | Test a change without claiming anything |
+| `astlock stage <file>` | Stage only the symbols you hold |
+| `astlock heartbeat` | Refresh your locks |
+| `astlock gc` | Delete expired locks |
+
+Symbols are written `helper`, `Parser` or `Parser.parse_header`. Quote `"<module>"`, which means everything outside functions and classes, such as imports. A lock on a class covers its methods.
+
+Exit codes are 0 for done or allowed, 1 for refused and 2 for an error.
+
+## Settings
+
+```
+git config astlock.ttl 1200          # seconds until an idle lock expires, default 600
+git config astlock.autoclaim false   # don't claim on edit
+```
+
+Any astlock command or allowed edit by an agent refreshes all its locks.
+
+## Known limits
+
+- Only Claude Code's Edit, MultiEdit and Write tools are checked before writing. Changes made through a shell (`sed`, scripts, formatters) are caught at commit.
+- `git commit --no-verify` skips the commit check. So do rebases, cherry-picks and merges that finish without a conflict.
+- Locks expire by time. If an agent spends longer than the TTL on a test run, another agent can claim symbols it has changed but not committed.
+- Agents share one staging area. If another agent has staged a different file, your commit is refused until they commit it or you unstage it; the message shows how.
+- `<module>` is one lock per file, so two agents can't both change the imports of a file at the same time.
+- `astlock stage` can build a commit that nobody has run, because your symbols may depend on changes another agent still holds.
+- Subagents inherit the ID of the session that started them and count as the same agent.
+- While a file has syntax errors, changes are matched to symbols by line range, which is less precise.
+- Linked worktrees share one set of locks.
+- Tested on Windows and Linux. macOS has not been tested.
