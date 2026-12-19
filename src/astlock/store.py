@@ -174,6 +174,7 @@ class LockStore:
             )  # fmt: skip
 
     def release(self, file: FileKey, symbol: str, agent_id: str) -> bool:
+        """Drop the agent's own lock on exactly this symbol and return whether there was one."""
         return bool(
             self._db.execute(
                 "DELETE FROM locks WHERE path_key = ? AND symbol = ? AND agent_id = ?",
