@@ -8,7 +8,7 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
-from .errors import AstlockError
+from ..errors import AstlockError
 from .store import DEFAULT_TTL, FileKey
 
 

@@ -8,11 +8,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Self
 
-from .changes import ChangeSet, detect_changes, merge_owned
-from .errors import AstlockError
+from ..analysis.changes import ChangeSet, detect_changes, merge_owned
+from ..analysis.symbols import Resolver, Symbol, UnparsableSource, resolver_for
+from ..errors import AstlockError
 from .repo import Repo, decode_source, git_path_key, read_source, source_encoding
 from .store import FileKey, Lock, LockStore, Target, covers
-from .symbols import Resolver, Symbol, UnparsableSource, resolver_for
 
 AGENT_ENV = "ASTLOCK_AGENT_ID"
 

@@ -6,7 +6,7 @@ import sys
 import pytest
 from conftest import BASE
 
-from astlock.claude_hook import proposed_content, settings_snippet
+from astlock.hooks.claude import proposed_content, settings_snippet
 
 
 @pytest.fixture

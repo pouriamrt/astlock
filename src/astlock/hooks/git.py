@@ -5,9 +5,9 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from .core import Astlock, agent_from_env, tolerate_unprintable_output
-from .errors import AstlockError
-from .repo import Repo
+from ..core.repo import Repo
+from ..core.service import Astlock, agent_from_env, tolerate_unprintable_output
+from ..errors import AstlockError
 
 _MARKER = "# Installed by astlock."
 
@@ -42,7 +42,7 @@ def main() -> int:
 def hook_command() -> str:
     """Shell command that runs this hook with the interpreter astlock is installed in."""
     # Forward slashes, because Git for Windows runs hooks with its own sh.
-    return f"{shlex.quote(Path(sys.executable).as_posix())} -P -m astlock.git_hook"
+    return f"{shlex.quote(Path(sys.executable).as_posix())} -P -m astlock.hooks.git"
 
 
 def install(repo: Repo) -> Path:

@@ -7,12 +7,13 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from . import claude_hook, git_hook
-from .core import Astlock, agent_from_env, tolerate_unprintable_output
+from .analysis.symbols import UnparsableSource, resolver_for
+from .core.repo import Repo, read_source
+from .core.service import Astlock, agent_from_env, tolerate_unprintable_output
+from .core.store import FileKey, Lock, LockConflict
 from .errors import AstlockError
-from .repo import Repo, read_source
-from .store import FileKey, Lock, LockConflict
-from .symbols import UnparsableSource, resolver_for
+from .hooks import claude as claude_hook
+from .hooks import git as git_hook
 
 
 def main(argv: list[str] | None = None) -> int:

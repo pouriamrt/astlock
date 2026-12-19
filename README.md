@@ -52,7 +52,7 @@ astlock install-hooks
 
 This installs the git pre-commit hook and prints the settings for the Claude Code hook. Merge the printed JSON into `.claude/settings.local.json`. It contains the path of your Python interpreter, so don't commit it.
 
-If that path stops working, for example because you removed or moved astlock, Claude Code refuses every Edit and Write in the repo, not only those to Python files. Run `astlock install-hooks` again and replace the old JSON, or delete it to turn the hook off.
+Run `astlock install-hooks` again after every upgrade and replace the old JSON, because the hook commands can change. If the registered command stops working, for example because you removed or moved astlock, Claude Code refuses every Edit and Write in the repo, not only those to Python files. Repeat the same steps to fix it, or delete the JSON to turn the hook off.
 
 If the repo already has a pre-commit hook, astlock leaves it alone and prints the line to add.
 
@@ -124,7 +124,15 @@ uv run ruff check .
 uv run ty check
 ```
 
-To support another language, implement `Resolver` in `src/astlock/symbols.py` and register it for the file extension.
+```
+src/astlock/
+  cli.py      the astlock command
+  core/       the Astlock API, the lock store, access to git
+  analysis/   finds symbols and what an edit changes
+  hooks/      Claude Code hook, git pre-commit hook
+```
+
+To support another language, implement `Resolver` in `src/astlock/analysis/symbols.py` and register it for the file extension.
 
 ## License
 

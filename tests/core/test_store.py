@@ -2,7 +2,7 @@ import threading
 
 import pytest
 
-from astlock.store import FileKey, LockConflict, LockStore, Target
+from astlock.core.store import FileKey, LockConflict, LockStore, Target
 
 FILE = FileKey("src/a.py", "src/a.py")
 

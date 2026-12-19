@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from .errors import AstlockError
+from ..errors import AstlockError
 
 DEFAULT_TTL = 600
 # Must stay well below the Claude Code hook timeout: a timed-out hook lets the edit through.

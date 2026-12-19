@@ -3,8 +3,8 @@ import time
 import pytest
 from conftest import BASE
 
-from astlock.changes import detect_changes
-from astlock.symbols import MODULE, PythonResolver
+from astlock.analysis.changes import detect_changes
+from astlock.analysis.symbols import MODULE, PythonResolver
 
 
 def detect(old, new, last_parsed=None):

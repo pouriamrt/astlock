@@ -5,8 +5,8 @@ import pytest
 from conftest import BASE
 
 from astlock.cli import main
-from astlock.core import Astlock
-from astlock.repo import Repo, git_path_key
+from astlock.core.repo import Repo, git_path_key
+from astlock.core.service import Astlock
 
 
 @pytest.fixture
@@ -105,7 +105,7 @@ def test_check_reports_changes_and_claims_nothing(repo, run):
 
 def test_commands_refresh_locks_and_gc_counts_expired(repo, run, monkeypatch):
     now = [1000.0]
-    monkeypatch.setattr("astlock.core.Astlock.__init__.__defaults__", (lambda: now[0],))
+    monkeypatch.setattr("astlock.core.service.Astlock.__init__.__defaults__", (lambda: now[0],))
     repo.git("config", "astlock.ttl", "60")
     run("a", "claim", "src/p.py", "helper")
     now[0] += 50

@@ -2,7 +2,7 @@ from textwrap import dedent
 
 import pytest
 
-from astlock.symbols import MODULE, PythonResolver, UnparsableSource, resolver_for
+from astlock.analysis.symbols import MODULE, PythonResolver, UnparsableSource, resolver_for
 
 
 def parse(source):

@@ -47,7 +47,7 @@ def test_install_prints_settings_and_is_repeatable(repo, run):
 def test_install_keeps_an_existing_hook(repo, run):
     repo.write(".git/hooks/pre-commit", "#!/bin/sh\necho mine\n")
     code, _, err = run("", "install-hooks")
-    assert (code, "astlock.git_hook || exit 1" in err) == (2, True)
+    assert (code, "astlock.hooks.git || exit 1" in err) == (2, True)
     assert "mine" in repo.read(".git/hooks/pre-commit")
 
 

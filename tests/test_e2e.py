@@ -9,7 +9,7 @@ import time
 import pytest
 from conftest import BASE
 
-from astlock.claude_hook import settings_snippet
+from astlock.hooks.claude import settings_snippet
 
 
 class Agent:

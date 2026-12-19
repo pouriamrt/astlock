@@ -10,9 +10,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .core import AGENT_ENV, Astlock, agent_from_env, tolerate_unprintable_output
-from .repo import NotInRepo, Repo, read_source
-from .symbols import normalize_newlines, resolver_for
+from ..analysis.symbols import normalize_newlines, resolver_for
+from ..core.repo import NotInRepo, Repo, read_source
+from ..core.service import AGENT_ENV, Astlock, agent_from_env, tolerate_unprintable_output
 
 ALLOW = 0
 BLOCK = 2
@@ -110,7 +110,7 @@ def settings_snippet() -> dict[str, Any]:
         # Code starts the program directly, without a shell.
         "command": Path(sys.executable).as_posix(),
         # -P keeps the repo off sys.path, so a file there named json.py can't replace json.
-        "args": ["-P", "-m", "astlock.claude_hook"],
+        "args": ["-P", "-m", "astlock.hooks.claude"],
         "timeout": 30,
         # Without this, a hook that can't start or times out lets the edit through.
         "onFailure": "block",
