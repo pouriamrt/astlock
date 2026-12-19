@@ -1,15 +1,25 @@
 # astlock
 
+[![CI](https://github.com/pouriamrt/astlock/actions/workflows/ci.yml/badge.svg)](https://github.com/pouriamrt/astlock/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 astlock lets several AI coding agents work in one git checkout by locking functions and classes instead of files. If agent A holds `Parser.parse_header`, agent B can still edit `Parser.parse_body` in the same file. An edit by B to `parse_header` is refused before it is written, and so is a commit that contains one.
+
+This is what agent B sees when it tries:
+
+```
+astlock: refused. This edit changes code another agent has locked.
+  src/parser.py: Parser.parse_header is held by agent-a (expires in 598s unless refreshed)
+Leave those symbols alone, or wait and retry. `astlock status` lists all locks.
+```
 
 It covers Python files only. It needs Python 3.11+ and git 2.31+, and has no other runtime dependencies.
 
 ## Install
 
-From a clone of this repo:
-
 ```
-uv tool install .
+uv tool install git+https://github.com/pouriamrt/astlock
 ```
 
 Then, in the repo your agents share:
@@ -70,6 +80,12 @@ git config astlock.autoclaim false   # don't claim on edit
 
 Any astlock command or allowed edit by an agent refreshes all its locks.
 
+## How it works
+
+Locks live in a SQLite database at `.git/astlock/locks.db`, keyed by file and qualified name, so they survive code moving up or down. For each edit, astlock parses the old and the proposed content with Python's `ast` module and compares them symbol by symbol. A class counts as changed only when something outside its methods changes, which is why two agents can work on different methods of one class.
+
+Two hooks enforce the locks. The Claude Code `PreToolUse` hook checks an edit before it is written, and the git pre-commit hook checks what is staged against `HEAD`.
+
 ## Known limits
 
 - Only Claude Code's Edit, MultiEdit and Write tools are checked before writing. Changes made through a shell (`sed`, scripts, formatters) are caught at commit.
@@ -83,3 +99,18 @@ Any astlock command or allowed edit by an agent refreshes all its locks.
 - While a file has syntax errors, changes are matched to symbols by line range, which is less precise. A large rewrite with syntax errors may be refused, or claim more symbols than it changes.
 - Linked worktrees share one set of locks.
 - Tested on Windows and Linux. macOS has not been tested.
+
+## Development
+
+```
+uv sync
+uv run pytest
+uv run ruff check .
+uv run ty check
+```
+
+To support another language, implement `Resolver` in `src/astlock/symbols.py` and register it for the file extension.
+
+## License
+
+[MIT](LICENSE)
