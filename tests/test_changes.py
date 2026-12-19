@@ -132,6 +132,11 @@ def test_moving_a_symbol_past_others_is_a_change_to_it():
     assert changes(three, moved) == {"Parser": "moved"}
 
 
+def test_neighbour_swap_counts_the_later_one_as_moved():
+    f, g = "def f():\n    pass\n", "def g():\n    pass\n"
+    assert changes(f + g, g + f) == {"g": "moved"}
+
+
 def test_moving_module_code_past_a_function_is_a_change_to_the_function():
     assert changes(
         "x = 1\n\ndef f():\n    pass\n\nf()\n", "x = 1\nf()\n\ndef f():\n    pass\n"

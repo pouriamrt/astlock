@@ -1,6 +1,7 @@
 """Git pre-commit hook, and installing it."""
 
 import shlex
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -18,7 +19,7 @@ def main() -> int:
         with Astlock(Repo.find(Path.cwd()), agent_from_env()) as app:
             check = app.check_commit()
             refused = [app.describe_blockers(decision) for decision in check.refused]
-    except (AstlockError, OSError) as exc:
+    except (AstlockError, OSError, sqlite3.Error) as exc:
         print(f"astlock: commit refused, because the check itself failed: {exc}", file=sys.stderr)
         return 1
     if check.ignored:

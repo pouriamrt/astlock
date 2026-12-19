@@ -36,7 +36,9 @@ def test_install_prints_settings_and_is_repeatable(repo, run):
         code, out, _ = run("", "install-hooks")
         assert code == 0
     snippet = json.loads(out[out.index("{") : out.rindex("}") + 1])
-    assert snippet["hooks"]["PreToolUse"][0]["matcher"] == "Edit|MultiEdit|Write"
+    (entry,) = snippet["hooks"]["PreToolUse"]
+    assert entry["matcher"] == "Edit|MultiEdit|Write"
+    assert entry["hooks"][0]["onFailure"] == "block"
     shim = (repo.root / ".git/hooks/pre-commit").read_bytes()
     assert shim.startswith(b"#!/bin/sh\n")
     assert b"\r" not in shim
@@ -125,6 +127,16 @@ def test_internal_failure_refuses_the_commit(repo, commit):
     done = commit("a", "-a")
     assert done.returncode == 1
     assert "check itself failed" in done.stderr
+
+
+def test_unusable_database_is_an_error_not_a_crash(repo, run, commit):
+    repo.write(".git/astlock/locks.db", "not a database, but long enough to look like one" * 50)
+    repo.edit("src/p.py", "return 3", "return 4")
+    done = commit("a", "-a")
+    assert done.returncode == 1
+    assert "check itself failed" in done.stderr
+    assert "Traceback" not in done.stderr
+    assert run("a", "status")[0] == 2
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows has no executable bit")

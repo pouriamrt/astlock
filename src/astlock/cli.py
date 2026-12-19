@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sqlite3
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -25,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     except LockConflict as exc:
         print(f"astlock: refused. {exc}", file=sys.stderr)
         return 1
-    except (AstlockError, OSError) as exc:
+    except (AstlockError, OSError, sqlite3.Error) as exc:
         print(f"astlock: {exc}", file=sys.stderr)
         return 2
 

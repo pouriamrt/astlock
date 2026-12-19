@@ -1,7 +1,8 @@
 """Claude Code PreToolUse hook for Edit, MultiEdit and Write.
 
-Claude Code lets a tool call through on every exit code except 2, so once we know the target is a
-Python file, any failure exits 2.
+By default Claude Code lets a tool call through on every exit code except 2, so once we know the
+target is a Python file, any failure exits 2. The settings snippet also asks it to block if the
+hook can't run at all.
 """
 
 import json
@@ -111,6 +112,8 @@ def settings_snippet() -> dict[str, Any]:
         # -P keeps the repo off sys.path, so a file there named json.py can't replace json.
         "args": ["-P", "-m", "astlock.claude_hook"],
         "timeout": 30,
+        # Without this, a hook that can't start or times out lets the edit through.
+        "onFailure": "block",
     }
     return {"hooks": {"PreToolUse": [{"matcher": "Edit|MultiEdit|Write", "hooks": [hook]}]}}
 

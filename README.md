@@ -18,7 +18,9 @@ Then, in the repo your agents share:
 astlock install-hooks
 ```
 
-This installs the git pre-commit hook and prints the settings for the Claude Code hook. Merge the printed JSON into `.claude/settings.local.json`. It contains the path of your Python interpreter, so don't commit it, and run the command again if you reinstall astlock.
+This installs the git pre-commit hook and prints the settings for the Claude Code hook. Merge the printed JSON into `.claude/settings.local.json`. It contains the path of your Python interpreter, so don't commit it.
+
+If that path stops working, for example because you removed or moved astlock, Claude Code refuses every Edit and Write in the repo, not only those to Python files. Run `astlock install-hooks` again and replace the old JSON, or delete it to turn the hook off.
 
 If the repo already has a pre-commit hook, astlock leaves it alone and prints the line to add.
 
@@ -74,10 +76,10 @@ Any astlock command or allowed edit by an agent refreshes all its locks.
 - `git commit --no-verify` skips the commit check. So do rebases, cherry-picks and merges that finish without a conflict.
 - Locks expire by time. If an agent spends longer than the TTL on a test run, another agent can claim symbols it has changed but not committed.
 - Agents share one staging area, so commit right after `astlock stage`. If two agents stage the same file, the second replaces the first, who has to stage again. If another agent has staged a different file, your commit is refused until they commit it or you unstage it; the message shows how.
-- When two neighbouring definitions swap places, astlock can't tell which one was moved, and counts only one of them as changed.
+- When two neighbouring definitions swap places, astlock can't tell which one was moved and counts the one that came second. So you can move your function up past a locked one, but moving it down past one is refused.
 - `<module>` is one lock per file, so two agents can't both change the imports of a file at the same time.
 - `astlock stage` can build a commit that nobody has run, because your symbols may depend on changes another agent still holds.
 - Subagents inherit the ID of the session that started them and count as the same agent.
-- While a file has syntax errors, changes are matched to symbols by line range, which is less precise.
+- While a file has syntax errors, changes are matched to symbols by line range, which is less precise. A large rewrite with syntax errors may be refused, or claim more symbols than it changes.
 - Linked worktrees share one set of locks.
 - Tested on Windows and Linux. macOS has not been tested.

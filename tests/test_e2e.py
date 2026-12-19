@@ -99,11 +99,11 @@ def test_same_method_is_refused_at_edit_and_at_commit(repo, agents):
 
 def test_stale_lock_expires_and_the_other_agent_gets_through(repo, agents):
     a, b = agents
-    repo.git("config", "astlock.ttl", "3")
+    repo.git("config", "astlock.ttl", "8")
     assert a.edit("src/p.py", "return 1", "return 10").returncode == 0
     assert b.edit("src/p.py", "return 10", "return 99").returncode == 2
 
-    time.sleep(3.2)
+    time.sleep(8.2)
     assert b.edit("src/p.py", "return 10", "return 99").returncode == 0
     assert b.commit("-a").returncode == 0
     assert a.edit("src/p.py", "return 99", "return 1").returncode == 2
