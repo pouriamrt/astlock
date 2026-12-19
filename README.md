@@ -98,7 +98,6 @@ Two hooks enforce the locks. The Claude Code `PreToolUse` hook checks an edit be
 - Subagents inherit the ID of the session that started them and count as the same agent.
 - While a file has syntax errors, changes are matched to symbols by line range, which is less precise. A large rewrite with syntax errors may be refused, or claim more symbols than it changes.
 - Linked worktrees share one set of locks.
-- Tested on Windows and Linux. macOS has not been tested.
 
 ## Development
 
