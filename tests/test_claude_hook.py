@@ -176,3 +176,31 @@ def test_proposed_content(tool_input, expected):
 
 def test_proposed_content_creates_a_file():
     assert proposed_content("", edit("", "x = 1\n")) == "x = 1\n"
+
+
+def test_git_failure_inside_a_repo_blocks_the_edit(repo, hook, monkeypatch):
+    monkeypatch.setenv("PATH", "")
+    result = hook("a", "Edit", "src/p.py", **edit("return 1", "return 9"))
+    assert result.returncode == 2
+    assert b"git is not on PATH" in result.stderr
+
+
+def test_broken_git_dir_blocks_the_edit(repo, hook):
+    (repo.root / ".git/HEAD").unlink()
+    assert hook("a", "Edit", "src/p.py", **edit("return 1", "return 9")).returncode == 2
+
+
+def test_symbol_added_outside_the_hooks_is_known_once_claimed(repo, hook):
+    broken = BASE.replace("return 3", "return (3")
+    hook("a", "Write", "src/p.py", content=broken)  # remembers BASE
+    repo.write("src/p.py", BASE.replace("def helper", "def late():\n    return 5\n\n\ndef helper"))
+    subprocess.run(
+        [sys.executable, "-m", "astlock.cli", "claim", "src/p.py", "late"],
+        check=True,
+        cwd=repo.root,
+        env={**os.environ, "ASTLOCK_AGENT_ID": "x"},
+    )
+    repo.edit("src/p.py", "return 3", "return (3")
+    refused = hook("a", "Edit", "src/p.py", **edit("return 5", "return 6"))
+    assert refused.returncode == 2
+    assert b"late is held by x" in refused.stderr

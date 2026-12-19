@@ -56,6 +56,9 @@ class Repo:
                 start,
             )
         except AstlockError as exc:
+            # Only "there is no repo here" may count as outside; hooks let such files through.
+            if any((folder / ".git").exists() for folder in (start, *start.parents)):
+                raise
             raise NotInRepo(f"{start} is not in a git working tree ({exc})") from exc
         root, git_dir = out.decode("utf-8", "surrogateescape").splitlines()
         return cls(Path(root).resolve(), Path(git_dir).resolve())
@@ -66,6 +69,13 @@ class Repo:
         if not resolved.is_relative_to(self.root):
             raise NotInRepo(f"{path} is outside the repo at {self.root}")
         return git_path_key(resolved.relative_to(self.root).as_posix())
+
+    def tracked_key(self, file: FileKey) -> FileKey:
+        """The same file as git spells it, which may differ in case from what the user typed."""
+        for path in self.git("ls-files", "-z").decode("utf-8", "surrogateescape").split("\0"):
+            if (tracked := git_path_key(path)).key == file.key:
+                return tracked
+        return file
 
     def git(self, *args: str, stdin: bytes | None = None) -> bytes:
         return run_git(list(args), self.root, stdin)

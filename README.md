@@ -73,7 +73,8 @@ Any astlock command or allowed edit by an agent refreshes all its locks.
 - Only Claude Code's Edit, MultiEdit and Write tools are checked before writing. Changes made through a shell (`sed`, scripts, formatters) are caught at commit.
 - `git commit --no-verify` skips the commit check. So do rebases, cherry-picks and merges that finish without a conflict.
 - Locks expire by time. If an agent spends longer than the TTL on a test run, another agent can claim symbols it has changed but not committed.
-- Agents share one staging area. If another agent has staged a different file, your commit is refused until they commit it or you unstage it; the message shows how.
+- Agents share one staging area, so commit right after `astlock stage`. If two agents stage the same file, the second replaces the first, who has to stage again. If another agent has staged a different file, your commit is refused until they commit it or you unstage it; the message shows how.
+- When two neighbouring definitions swap places, astlock can't tell which one was moved, and counts only one of them as changed.
 - `<module>` is one lock per file, so two agents can't both change the imports of a file at the same time.
 - `astlock stage` can build a commit that nobody has run, because your symbols may depend on changes another agent still holds.
 - Subagents inherit the ID of the session that started them and count as the same agent.

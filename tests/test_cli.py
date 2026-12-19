@@ -1,9 +1,12 @@
 import json
+import sys
 
 import pytest
 from conftest import BASE
 
 from astlock.cli import main
+from astlock.core import Astlock
+from astlock.repo import Repo, git_path_key
 
 
 @pytest.fixture
@@ -194,3 +197,53 @@ def test_linked_worktrees_share_locks(repo, run, monkeypatch, tmp_path):
     run("a", "claim", "src/p.py", "helper")
     monkeypatch.chdir(tmp_path / "wt")
     assert run("b", "claim", "src/p.py", "helper")[0] == 1
+
+
+def test_stage_keeps_a_missing_final_newline(repo, run):
+    repo.write("src/p.py", BASE.rstrip("\n"))
+    repo.git("commit", "-qam", "no final newline")
+    run("a", "claim", "src/p.py", "Parser.parse_header")
+    run("b", "claim", "src/p.py", "helper")
+    repo.edit("src/p.py", "return 1", "return 10")
+    repo.edit("src/p.py", "return 3", "return 30")
+    assert run("a", "stage", "src/p.py")[0] == 0
+    blob = repo.git("cat-file", "blob", ":src/p.py").stdout
+    assert blob == BASE.rstrip("\n").replace("return 1", "return 10")
+
+
+def test_stage_includes_a_move_of_your_symbol(repo, run):
+    run("a", "claim", "src/p.py", "helper")
+    run("b", "claim", "src/p.py", "Parser.parse_header")
+    helper = "def helper():\n    return 3\n"
+    repo.write(
+        "src/p.py",
+        BASE.replace("\n\n" + helper, "")
+        .replace("class Parser", helper + "\n\nclass Parser")
+        .replace("return 1", "return 10"),
+    )
+    assert "staged: helper" in run("a", "stage", "src/p.py")[1]
+    staged = repo.show(":src/p.py")
+    assert staged.count("def helper") == 1
+    assert staged.index("def helper") < staged.index("class Parser")
+    assert "return 10" not in staged
+
+
+@pytest.mark.skipif(sys.platform == "linux", reason="paths are case-sensitive on Linux")
+def test_stage_uses_gits_spelling_of_the_path(repo):
+    with Astlock(Repo.find(repo.root), "a") as app:
+        wrong_case = git_path_key("SRC/P.py")
+        app.claim(wrong_case, "helper")
+        repo.edit("src/p.py", "return 3", "return 4")
+        app.stage(wrong_case)
+    assert repo.git("ls-files").stdout == "src/p.py\n"
+    assert repo.git("diff", "--name-only").stdout == ""
+
+
+def test_stage_of_an_emptied_file_removes_only_your_symbols(repo, run):
+    run("a", "claim", "src/p.py", "helper")
+    run("b", "claim", "src/p.py", "Parser")
+    repo.write("src/p.py", "")
+    assert run("a", "stage", "src/p.py")[0] == 0
+    staged = repo.show(":src/p.py")
+    assert "helper" not in staged
+    assert "parse_body" in staged

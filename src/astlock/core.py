@@ -90,7 +90,8 @@ class Astlock:
         if not path.is_file():
             raise AstlockError(f"{file.path} does not exist")
         try:
-            table = _resolver(file).parse(read_source(path))
+            source = read_source(path)
+            table = _resolver(file).parse(source)
         except UnparsableSource as exc:
             raise AstlockError(f"{file.path} has syntax errors: {exc}") from exc
         if symbol not in table.symbols:
@@ -98,7 +99,9 @@ class Astlock:
                 f"no symbol {symbol!r} in {file.path}. It has: {', '.join(table.symbols)}"
             )
         found = table.symbols[symbol]
-        self.store.claim(file, [_target(found)], agent_id, self.config.ttl)
+        with self.store.transaction():
+            self.store.claim(file, [_target(found)], agent_id, self.config.ttl)
+            self.store.save_parsed_source(file, source)
         return found
 
     def check(self, file: FileKey, old: str, new: str) -> Decision:
@@ -112,8 +115,8 @@ class Astlock:
             decision = self._decide(file, result)
             if not decision.allowed:
                 return decision
-            if result.note and result.old_parsed:
-                self.store.save_parsed_source(file, old)
+            if result.parsed_source is not None:
+                self.store.save_parsed_source(file, result.parsed_source)
             if self.agent_id and self.config.auto_claim:
                 held = self._held(file)
                 names = [n for n in result.symbols if not any(covers(h, n) for h in held)]
@@ -155,6 +158,7 @@ class Astlock:
         """
         self.require_agent()
         resolver = _resolver(file)
+        file = self.repo.tracked_key(file)
         path = self.repo.root / file.path
         raw = path.read_bytes() if path.is_file() else b""
         in_head = self.repo.git("ls-tree", "HEAD", "--", file.path) if self._has_head() else b""
@@ -181,9 +185,11 @@ class Astlock:
             self.repo.git("add", "--", file.path)
             return result
 
-        merged = "".join(f"{line}\n" for line in merge_owned(old_table, new_table, is_mine))
-        recheck = detect_changes(old, merged, resolver)
-        if recheck.note or set(recheck.changes) - set(mine) or not path.is_file():
+        merged = "\n".join(merge_owned(old_table, new_table, is_mine))
+        last_line_from = new if new_table.owners and is_mine(new_table.owners[-1]) else old
+        if last_line_from.endswith("\n"):
+            merged += "\n"
+        if not path.is_file() or not _is_exactly(mine, old, new, merged, resolver):
             raise AstlockError(
                 f"can't separate your changes in {file.path} from {', '.join(others)}; "
                 "wait until those are committed"
@@ -233,6 +239,17 @@ class Astlock:
         except AstlockError:
             return False
         return True
+
+
+def _is_exactly(mine: list[str], old: str, new: str, merged: str, resolver: Resolver) -> bool:
+    """Does `merged` have all of my changes and nobody else's?"""
+    from_old = detect_changes(old, merged, resolver)
+    to_new = detect_changes(merged, new, resolver)
+    return (
+        not from_old.note
+        and set(from_old.changes) == set(mine)
+        and not set(to_new.changes).intersection(mine)
+    )
 
 
 def _resolver(file: FileKey) -> Resolver:

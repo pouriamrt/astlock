@@ -1,3 +1,5 @@
+import time
+
 import pytest
 from conftest import BASE
 
@@ -121,3 +123,40 @@ def test_blank_line_edit_in_a_broken_file_touches_nothing():
     assert (
         detect(broken, broken.replace("import os", "import os\n"), last_parsed=BASE).changes == {}
     )
+
+
+def test_moving_a_symbol_past_others_is_a_change_to_it():
+    start, end = BASE.index("class Parser"), BASE.index("def helper")
+    three = BASE + "\n\ndef last():\n    pass\n"
+    moved = three[:start] + three[end:] + "\n\n" + three[start:end].rstrip() + "\n"
+    assert changes(three, moved) == {"Parser": "moved"}
+
+
+def test_moving_module_code_past_a_function_is_a_change_to_the_function():
+    assert changes(
+        "x = 1\n\ndef f():\n    pass\n\nf()\n", "x = 1\nf()\n\ndef f():\n    pass\n"
+    ) == {"f": "moved"}
+
+
+def test_moving_a_method_is_a_change_to_the_method():
+    old = "class C:\n    def a(self): pass\n    x = 1\n    def b(self): pass\n"
+    new = "class C:\n    x = 1\n    def a(self): pass\n    def b(self): pass\n"
+    assert changes(old, new) == {"C.a": "moved"}
+
+
+@pytest.mark.parametrize(
+    ("body", "edited"),
+    [('s = """a\n\nb"""', 's = """a\n\n\nb"""'), ("x = 1 + \\\n    2", "x = 1 + \\\n\n    2")],
+)
+def test_blank_line_inside_a_function_counts_when_the_file_is_broken(body, edited):
+    old = f"def f():\n    pass\n\ndef g():\n    {body}\n"
+    new = old.replace("def f()", "def f(").replace(body, edited)
+    assert set(detect(old, new).changes) == {"f", "g"}
+
+
+def test_large_broken_rewrite_is_fast():
+    old = "".join(f"def f{i}():\n    return {i}\n\n\n" for i in range(1500))
+    new = "".join(f"def g{i}():\n    return -{i}\n\n\n" for i in range(1500)) + "def broken(:\n"
+    start = time.perf_counter()
+    assert len(detect(old, new).changes) == 1500
+    assert time.perf_counter() - start < 5

@@ -193,7 +193,7 @@ class LockStore:
             ).rowcount
 
     def parsed_source(self, file: FileKey) -> str | None:
-        """The last source of this file that parsed, saved when an edit broke its syntax."""
+        """The newest version of this file that astlock has seen parse."""
         row = self._db.execute(
             "SELECT source FROM parsed_sources WHERE path_key = ?", (file.key,)
         ).fetchone()

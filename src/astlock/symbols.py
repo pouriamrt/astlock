@@ -28,7 +28,9 @@ class Symbol:
     line_end: int
     source_hash: str
     own_text: str
-    """The symbol's text without nested symbols. Two versions differ only if this differs."""
+    """The symbol's text without nested symbols."""
+    positions: tuple[int, ...] = (0,)
+    """For each definition of the symbol, how many lines of its parent's own text precede it."""
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,10 @@ class Resolver(Protocol):
     def parse(self, source: str) -> SymbolTable:
         """Raise UnparsableSource if `source` has syntax errors."""
         ...
+
+
+def parent_of(name: str) -> str:
+    return name.rpartition(".")[0] or MODULE
 
 
 def normalize_newlines(source: str) -> str:
@@ -108,14 +114,22 @@ class PythonResolver:
         containers = {MODULE} | {d.name for d in definitions if d.kind == "class"}
         owners = _assign_owners(lines, definitions, containers, in_string)
 
+        # Adding a method next to a class attribute moves blank lines around but must not count
+        # as changing the class, so a container's text skips blank lines outside strings.
+        container_lines: dict[str, list[str]] = {name: [] for name in containers}
+        parts_at: dict[int, list[_Definition]] = {}
+        for definition in definitions:
+            parts_at.setdefault(definition.start, []).append(definition)
+        positions: dict[str, list[int]] = {}
+        for i, line in enumerate(lines):
+            for part in parts_at.get(i, ()):
+                before = len(container_lines[parent_of(part.name)])
+                positions.setdefault(part.name, []).append(before)
+            if owners[i] in containers and (line.strip() or i in in_string):
+                container_lines[owners[i]].append(line)
+
         def container_text(name: str) -> str:
-            # Adding a method next to a class attribute moves blank lines around but must not
-            # count as changing the class, so blank lines outside strings don't count here.
-            return "\n".join(
-                line
-                for i, line in enumerate(lines)
-                if owners[i] == name and (line.strip() or i in in_string)
-            )
+            return "\n".join(container_lines[name])
 
         module_text = container_text(MODULE)
         symbols = {
@@ -133,6 +147,7 @@ class PythonResolver:
                 line_end=max(p.end for p in parts),
                 source_hash=_hash(full_text),
                 own_text=container_text(name) if name in containers else full_text,
+                positions=tuple(positions[name]),
             )
         return SymbolTable(lines, owners, symbols)
 
