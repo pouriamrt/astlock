@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" role="img" aria-labelledby="t d">
+  <title id="t">Two agents editing one file</title>
+  <desc id="d">agent-a holds parse_header and agent-b holds parse_body in src/parser.py. Both edits are allowed. When agent-b tries to change parse_header, the edit is refused.</desc>
+  <style>
+    text { font: 15px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3 }
+    .code { font: 15px ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; white-space: pre }
+    .dim { fill: #8b949e }
+    .name { font-size: 18px; font-weight: 600 }
+    .ok { fill: #3fb950 }
+    .no { fill: #ff7b72 }
+    .mid { text-anchor: middle }
+    .end { text-anchor: end }
+  </style>
+  <defs>
+    <marker id="go" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#3fb950"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="998" height="418" rx="14" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+
+  <rect x="320" y="36" width="360" height="348" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <path d="M320 74h360" stroke="#30363d" stroke-width="1.5"/>
+  <text x="340" y="61" class="code dim">src/parser.py</text>
+  <text x="340" y="104" class="code">class Parser:</text>
+
+  <rect x="336" y="120" width="328" height="92" rx="8" fill="#f0b429" fill-opacity=".13" stroke="#f0b429" stroke-width="1.5"/>
+  <text x="352" y="148" class="code">  def parse_header(self):</text>
+  <text x="352" y="170" class="code dim">      ...</text>
+  <text x="650" y="200" class="end" style="fill:#f0b429">locked by agent-a</text>
+
+  <rect x="336" y="226" width="328" height="92" rx="8" fill="#58a6ff" fill-opacity=".13" stroke="#58a6ff" stroke-width="1.5"/>
+  <text x="352" y="254" class="code">  def parse_body(self):</text>
+  <text x="352" y="276" class="code dim">      ...</text>
+  <text x="650" y="306" class="end" style="fill:#58a6ff">locked by agent-b</text>
+
+  <text x="340" y="354" class="code">def helper():</text>
+  <text x="650" y="354" class="end dim">free</text>
+
+  <rect x="36" y="130" width="160" height="72" rx="10" fill="#161b22" stroke="#f0b429" stroke-width="2"/>
+  <text x="116" y="172" class="name mid">agent-a</text>
+  <path d="M196 166H328" stroke="#3fb950" stroke-width="2.5" marker-end="url(#go)"/>
+  <text x="260" y="154" class="mid ok">allowed</text>
+
+  <rect x="804" y="236" width="160" height="72" rx="10" fill="#161b22" stroke="#58a6ff" stroke-width="2"/>
+  <text x="884" y="278" class="name mid">agent-b</text>
+  <path d="M804 272H672" stroke="#3fb950" stroke-width="2.5" marker-end="url(#go)"/>
+  <text x="738" y="260" class="mid ok">allowed</text>
+
+  <path d="M884 236V166H706" fill="none" stroke="#f85149" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <path d="M684 157l18 18m0-18-18 18" stroke="#f85149" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="706" y="148" class="no">refused before it is written</text>
+</svg>

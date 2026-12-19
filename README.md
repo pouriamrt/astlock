@@ -4,15 +4,51 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-astlock lets several AI coding agents work in one git checkout by locking functions and classes instead of files. If agent A holds `Parser.parse_header`, agent B can still edit `Parser.parse_body` in the same file. An edit by B to `parse_header` is refused before it is written, and so is a commit that contains one.
+astlock lets several AI coding agents work in one git checkout by locking functions and classes instead of files.
 
-This is what agent B sees when it tries:
+![agent-a and agent-b each edit their own method of one file. When agent-b tries to change the method agent-a holds, the edit is refused.](docs/overview.svg)
+
+## Why
+
+Running two agents on one codebase usually goes one of these ways:
+
+- **No coordination.** Both edit the same function and one change overwrites the other. Or one agent runs `git add` and commits the other's half-finished work.
+- **A branch or worktree per agent.** Nobody collides while working, but the conflicts are still there when you merge, and someone has to work out what each agent meant.
+- **File locks.** Safe, but one agent in `parser.py` keeps everyone else out of it, even if they need a different method.
+
+astlock keeps one checkout and makes the lock as small as the change. Agents can work side by side in a file, and find out about a real conflict before they write anything. This is what the second agent sees:
 
 ```
 astlock: refused. This edit changes code another agent has locked.
   src/parser.py: Parser.parse_header is held by agent-a (expires in 598s unless refreshed)
 Leave those symbols alone, or wait and retry. `astlock status` lists all locks.
 ```
+
+## How it works
+
+```mermaid
+flowchart TD
+    edit["Agent edits a Python file"] --> parse["Parse the old and new content<br/>and compare them symbol by symbol"]
+    parse --> held{"Does another agent hold<br/>a changed symbol?"}
+    held -- yes --> refused["Edit refused, holder named"]
+    held -- no --> claim["Lock the changed symbols<br/>and write the edit"]
+    claim --> stage["astlock stage<br/>picks out this agent's symbols"]
+    stage --> commit{"git commit:<br/>anyone else's symbols staged?"}
+    commit -- yes --> blocked["Commit refused"]
+    commit -- no --> done["Committed"]
+    claim -. "no activity for 10 minutes" .-> expired["Locks expire"]
+
+    classDef stop fill:#f8514922,stroke:#f85149
+    classDef go fill:#3fb95022,stroke:#3fb950
+    class refused,blocked stop
+    class claim,done go
+```
+
+Two hooks do the enforcing. A Claude Code `PreToolUse` hook checks each edit before it is written, and a git pre-commit hook compares what is staged with `HEAD`.
+
+Locks live in a SQLite database at `.git/astlock/locks.db`. They are keyed by file and qualified name, so they survive code moving up or down. Symbols come from Python's `ast` module. A class counts as changed only when something outside its methods changes, which is why two agents can work on different methods of one class.
+
+## Requirements
 
 It covers Python files only. It needs Python 3.11+ and git 2.31+, and has no other runtime dependencies.
 
@@ -79,12 +115,6 @@ git config astlock.autoclaim false   # don't claim on edit
 ```
 
 Any astlock command or allowed edit by an agent refreshes all its locks.
-
-## How it works
-
-Locks live in a SQLite database at `.git/astlock/locks.db`, keyed by file and qualified name, so they survive code moving up or down. For each edit, astlock parses the old and the proposed content with Python's `ast` module and compares them symbol by symbol. A class counts as changed only when something outside its methods changes, which is why two agents can work on different methods of one class.
-
-Two hooks enforce the locks. The Claude Code `PreToolUse` hook checks an edit before it is written, and the git pre-commit hook checks what is staged against `HEAD`.
 
 ## Known limits
 
