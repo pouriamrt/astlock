@@ -6,6 +6,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from . import claude_hook, git_hook
 from .core import Astlock, agent_from_env, tolerate_unprintable_output
 from .errors import AstlockError
 from .repo import Repo, read_source
@@ -61,6 +62,9 @@ def _parser() -> argparse.ArgumentParser:
 
     commands.add_parser("heartbeat", help="refresh your locks").set_defaults(run=_heartbeat)
     commands.add_parser("gc", help="delete expired locks").set_defaults(run=_gc)
+    commands.add_parser(
+        "install-hooks", help="install the git hook and print the Claude Code settings"
+    ).set_defaults(run=_install_hooks)
     return parser
 
 
@@ -160,6 +164,14 @@ def _heartbeat(app: Astlock, args: argparse.Namespace) -> int:
 def _gc(app: Astlock, args: argparse.Namespace) -> int:
     # Opening the store already deleted them.
     print(f"deleted {app.expired} expired lock(s)")
+    return 0
+
+
+def _install_hooks(app: Astlock, args: argparse.Namespace) -> int:
+    # The Claude Code snippet goes out first, because installing the git hook can fail.
+    print("Merge this into .claude/settings.local.json (it contains a path on this machine):\n")
+    print(json.dumps(claude_hook.settings_snippet(), indent=2))
+    print(f"\nInstalled the git hook at {git_hook.install(app.repo)}")
     return 0
 
 
