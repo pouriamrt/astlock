@@ -26,25 +26,11 @@ Leave those symbols alone, or wait and retry. `astlock status` lists all locks.
 
 ## How it works
 
-```mermaid
-flowchart TD
-    edit["Agent edits a Python file"] --> parse["Parse the old and new content<br/>and compare them symbol by symbol"]
-    parse --> held{"Does another agent hold<br/>a changed symbol?"}
-    held -- yes --> refused["Edit refused, holder named"]
-    held -- no --> claim["Lock the changed symbols<br/>and write the edit"]
-    claim --> stage["astlock stage<br/>picks out this agent's symbols"]
-    stage --> commit{"git commit:<br/>anyone else's symbols staged?"}
-    commit -- yes --> blocked["Commit refused"]
-    commit -- no --> done["Committed"]
-    claim -. "no activity for 10 minutes" .-> expired["Locks expire"]
-
-    classDef stop fill:#f8514922,stroke:#f85149
-    classDef go fill:#3fb95022,stroke:#3fb950
-    class refused,blocked stop
-    class claim,done go
-```
+![On every edit and every commit, astlock compares the old and new code symbol by symbol. If another agent holds a changed symbol, the edit or commit is refused.](docs/flow.svg)
 
 Two hooks do the enforcing. A Claude Code `PreToolUse` hook checks each edit before it is written, and a git pre-commit hook compares what is staged with `HEAD`.
+
+An allowed edit locks the symbols it changes. A lock ends when the agent releases it, or after 10 minutes without an edit or astlock command from that agent.
 
 Locks live in a SQLite database at `.git/astlock/locks.db`. They are keyed by file and qualified name, so they survive code moving up or down. Symbols come from Python's `ast` module. A class counts as changed only when something outside its methods changes, which is why two agents can work on different methods of one class.
 

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 340" role="img" aria-labelledby="t d">
+  <title id="t">What astlock checks on each edit and commit</title>
+  <desc id="d">On every edit, astlock compares the old and new file symbol by symbol. If another agent holds a changed symbol the edit is refused, otherwise the symbols are locked and the edit is written. On every commit, it compares the staged files with HEAD in the same way and refuses or allows the commit.</desc>
+  <style>
+    text { font: 15px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3 }
+    .b { font-weight: 600 } .s { font-size: 13px } .mid { text-anchor: middle } .end { text-anchor: end }
+    .dim { fill: #8b949e } .ok { fill: #3fb950 } .no { fill: #ff7b72 }
+    .box { fill: #161b22; stroke: #484f58; stroke-width: 1.5 }
+    .okbox { fill: #3fb950; fill-opacity: .12; stroke: #3fb950; stroke-width: 1.5 }
+    .nobox { fill: #f85149; fill-opacity: .12; stroke: #f85149; stroke-width: 1.5 }
+    .line { fill: none; stroke: #8b949e; stroke-width: 2 } .okl { stroke: #3fb950 } .nol { stroke: #f85149 }
+  </style>
+  <defs>
+    <marker id="n" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#8b949e"/></marker>
+    <marker id="ok" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#3fb950"/></marker>
+    <marker id="no" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#f85149"/></marker>
+  </defs>
+  <rect x="1" y="1" width="998" height="338" rx="14" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+  <text x="40" y="36" class="dim">On every edit</text>
+  <rect x="40" y="64" width="200" height="72" rx="10" class="box"/>
+  <text x="140" y="95" class="mid b">Agent edits a file</text>
+  <text x="140" y="118" class="mid dim s">Edit, MultiEdit or Write</text>
+  <path d="M240 100h34" class="line" marker-end="url(#n)"/>
+  <rect x="280" y="64" width="200" height="72" rx="10" class="box"/>
+  <text x="380" y="95" class="mid b">Compare old and new</text>
+  <text x="380" y="118" class="mid dim s">symbol by symbol</text>
+  <path d="M480 100h34" class="line" marker-end="url(#n)"/>
+  <rect x="520" y="64" width="200" height="72" rx="10" class="box"/>
+  <text x="620" y="95" class="mid b">Held by another agent?</text>
+  <text x="620" y="118" class="mid dim s">any changed symbol</text>
+  <path d="M720 100h18v-28h16" class="line okl" marker-end="url(#ok)"/>
+  <path d="M720 100h18v28h16" class="line nol" marker-end="url(#no)"/>
+  <text x="734" y="59" class="end ok s">no</text>
+  <text x="734" y="146" class="end no s">yes</text>
+  <rect x="760" y="50" width="200" height="44" rx="10" class="okbox"/>
+  <text x="860" y="77" class="mid b ok">Lock and write</text>
+  <rect x="760" y="106" width="200" height="44" rx="10" class="nobox"/>
+  <text x="860" y="133" class="mid b no">Edit refused</text>
+  <path d="M40 172h920" stroke="#21262d" stroke-width="1.5"/>
+  <text x="40" y="200" class="dim">On every commit</text>
+  <rect x="40" y="228" width="200" height="72" rx="10" class="box"/>
+  <text x="140" y="259" class="mid b">astlock stage</text>
+  <text x="140" y="282" class="mid dim s">only your own symbols</text>
+  <path d="M240 264h34" class="line" marker-end="url(#n)"/>
+  <rect x="280" y="228" width="200" height="72" rx="10" class="box"/>
+  <text x="380" y="259" class="mid b">Compare with HEAD</text>
+  <text x="380" y="282" class="mid dim s">symbol by symbol</text>
+  <path d="M480 264h34" class="line" marker-end="url(#n)"/>
+  <rect x="520" y="228" width="200" height="72" rx="10" class="box"/>
+  <text x="620" y="259" class="mid b">Held by another agent?</text>
+  <text x="620" y="282" class="mid dim s">any changed symbol</text>
+  <path d="M720 264h18v-28h16" class="line okl" marker-end="url(#ok)"/>
+  <path d="M720 264h18v28h16" class="line nol" marker-end="url(#no)"/>
+  <text x="734" y="223" class="end ok s">no</text>
+  <text x="734" y="310" class="end no s">yes</text>
+  <rect x="760" y="214" width="200" height="44" rx="10" class="okbox"/>
+  <text x="860" y="241" class="mid b ok">Committed</text>
+  <rect x="760" y="270" width="200" height="44" rx="10" class="nobox"/>
+  <text x="860" y="297" class="mid b no">Commit refused</text>
+</svg>
