@@ -1,27 +1,8 @@
-from textwrap import dedent
-
 import pytest
+from conftest import BASE
 
 from astlock.changes import detect_changes
 from astlock.symbols import MODULE, PythonResolver
-
-BASE = dedent("""\
-    import os
-
-
-    class Parser:
-        limit = 1
-
-        def parse_header(self):
-            return 1
-
-        def parse_body(self):
-            return 2
-
-
-    def helper():
-        return 3
-    """)
 
 
 def detect(old, new, last_parsed=None):

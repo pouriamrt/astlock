@@ -1,6 +1,6 @@
 """Work out which symbols differ between two versions of a file. Pure: no I/O."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 
@@ -17,6 +17,7 @@ class ChangeSet:
     """Set when syntax errors forced the less precise line-based comparison."""
     attributed: bool = True
     """False when the edit can't be tied to symbols at all, so it may touch any of them."""
+    old_parsed: bool = True
 
 
 def detect_changes(
@@ -39,6 +40,7 @@ def detect_changes(
         return ChangeSet(
             note=f"{which} has syntax errors and no earlier version that parses is known",
             attributed=False,
+            old_parsed=False,
         )
     names = _touched_by_lines(table, split_lines(old), split_lines(new))
     return ChangeSet(
@@ -46,6 +48,7 @@ def detect_changes(
         symbols={name: table.symbols[name] for name in names},
         note=f"{which} has syntax errors, so symbols were matched by line range "
         "from the last version that parsed",
+        old_parsed=old_table is not None,
     )
 
 
@@ -69,6 +72,27 @@ def _compare(old: SymbolTable, new: SymbolTable) -> ChangeSet:
     return ChangeSet(
         changes, {name: new.symbols.get(name) or old.symbols[name] for name in changes}
     )
+
+
+def merge_owned(old: SymbolTable, new: SymbolTable, is_mine: Callable[[str], bool]) -> list[str]:
+    """Lines of `old` with only my symbols brought over from `new`."""
+    matcher = SequenceMatcher(
+        None, [s.owner for s in old.segments], [s.owner for s in new.segments], autojunk=False
+    )
+    merged: list[str] = []
+    for tag, o1, o2, n1, n2 in matcher.get_opcodes():
+        if tag == "equal":
+            for before, after in zip(old.segments[o1:o2], new.segments[n1:n2], strict=True):
+                table, segment = (new, after) if is_mine(before.owner) else (old, before)
+                merged += table.lines[segment.start : segment.end]
+            continue
+        for segment in old.segments[o1:o2]:
+            if not is_mine(segment.owner):
+                merged += old.lines[segment.start : segment.end]
+        for segment in new.segments[n1:n2]:
+            if is_mine(segment.owner):
+                merged += new.lines[segment.start : segment.end]
+    return merged
 
 
 def _touched_by_lines(parsed: SymbolTable, old: list[str], new: list[str]) -> list[str]:
