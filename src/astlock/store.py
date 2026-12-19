@@ -183,6 +183,7 @@ class LockStore:
         )
 
     def release_all(self, agent_id: str) -> int:
+        """Delete every lock the agent holds and return how many went."""
         return self._db.execute("DELETE FROM locks WHERE agent_id = ?", (agent_id,)).rowcount
 
     def heartbeat(self, agent_id: str) -> int:
